@@ -25,10 +25,27 @@ class ZscommentsPlugin extends Plugin
   {
     return [
       'onPluginsInitialized' => ['onPluginsInitialized', 0],
+      'onPagesInitialized' => ['onPagesInitialized', 0],
       'onApiRegisterRoutes' => ['onApiRegisterRoutes', 0],
       'onApiSidebarItems' => ['onApiSidebarItems', 0],
       'onApiPluginPageInfo' => ['onApiPluginPageInfo', 0],
     ];
+  }
+
+  /**
+   * Public moderation routes, called from the forms of the moderation email.
+   */
+  public function onPagesInitialized()
+  {
+    switch ($this->grav['uri']->path()) {
+      case '/zscomments-approve':
+        $this->handleEmailModerationRoute('approve');
+        break;
+
+      case '/zscomments-delete':
+        $this->handleEmailModerationRoute('delete');
+        break;
+    }
   }
 
   /**
@@ -389,7 +406,12 @@ class ZscommentsPlugin extends Plugin
     return mb_convert_encoding($value, 'UTF-8', 'UTF-8');
   }
 
-  private function updateCommentInFile($filename, $id, callable $updater)
+  /**
+   * @param callable|null $isAllowed Receives the stored comment; the comment is left untouched
+   *                                 when it returns false. Runs under the file lock, so that a
+   *                                 single-use token cannot be used by two parallel requests.
+   */
+  private function updateCommentInFile($filename, $id, callable $updater, ?callable $isAllowed = null)
   {
     $updated = false;
 
@@ -400,13 +422,17 @@ class ZscommentsPlugin extends Plugin
       return false;
     }
 
-    $this->updateYamlFileWithLock($filename, function ($data) use ($id, $updater, &$updated) {
+    $this->updateYamlFileWithLock($filename, function ($data) use ($id, $updater, $isAllowed, &$updated) {
       if (!is_array($data) || !isset($data['comments']) || !is_array($data['comments'])) {
         return $data;
       }
 
       foreach ($data['comments'] as $index => $comment) {
         if (isset($comment['id']) && $comment['id'] === $id) {
+          if ($isAllowed !== null && !$isAllowed($comment)) {
+            break;
+          }
+
           $updated = true;
           $data = $updater($data, $index);
           break;
@@ -419,7 +445,17 @@ class ZscommentsPlugin extends Plugin
     return $updated;
   }
 
+  /**
+   * Approve or delete a comment without any access check: callers must have authorized the
+   * request (the admin2 API requires "api.super"). Public requests go through
+   * handleEmailModerationRoute().
+   */
   public function performCommentAction($action, $id, $url, $lang = null, $quickreply = '')
+  {
+    return $this->applyCommentAction($action, $id, $url, $lang, $quickreply);
+  }
+
+  private function applyCommentAction($action, $id, $url, $lang, $quickreply, ?callable $isAllowed = null)
   {
     if (!$id || !$url) {
       return false;
@@ -436,6 +472,8 @@ class ZscommentsPlugin extends Plugin
       case 'approve':
         $updated = $this->updateCommentInFile($filename, $id, function ($data, $index) use ($id, $quickreply) {
           $data['comments'][$index]['is_pending'] = 0;
+          // The token is single-use: the moderation email grants nothing from now on.
+          unset($data['comments'][$index]['moderation_token']);
 
           if ($quickreply !== '') {
             $data['comments'][] = $this->buildCommentData(
@@ -448,7 +486,7 @@ class ZscommentsPlugin extends Plugin
           }
 
           return $data;
-        });
+        }, $isAllowed);
         break;
 
       case 'delete':
@@ -457,7 +495,7 @@ class ZscommentsPlugin extends Plugin
           $data['comments'] = array_values($data['comments']);
 
           return $data;
-        });
+        }, $isAllowed);
         break;
     }
 
@@ -523,6 +561,100 @@ class ZscommentsPlugin extends Plugin
         'confirm_delete' => $this->translateAdminLabel('ICU.PLUGIN_ZSCOMMENTS.ADMIN.CONFIRM_DELETE', 'Do you really want to delete this comment?'),
       ],
     ];
+  }
+
+  /**
+   * Whether a request coming from a moderation email may act on a stored comment.
+   *
+   * The comment id is not enough: it is published in the page HTML once the comment is
+   * approved. The moderation token is only ever sent in the email. Comments stored before
+   * tokens existed are accepted by id while they are pending, as their id is still secret.
+   */
+  private function isEmailModerationAllowed(array $comment, $token)
+  {
+    $expected = (string)($comment['moderation_token'] ?? '');
+
+    if ($expected !== '') {
+      return hash_equals($expected, $token);
+    }
+
+    return (int)($comment['is_pending'] ?? 0) === 1;
+  }
+
+  private function getStringQueryParam($name)
+  {
+    $value = $this->grav['uri']->query($name);
+
+    return is_string($value) ? trim($value) : '';
+  }
+
+  /**
+   * Resolve the comment route and language sent by a moderation email. Emails sent before
+   * v1.4.0 carry the full page URL and no language: the site base path and the language
+   * prefix are then removed from the URL.
+   */
+  private function resolveEmailModerationTarget($url, $lang)
+  {
+    $route = $this->normalizeCommentRoute($url);
+
+    if ($lang !== '') {
+      return [$route, $lang];
+    }
+
+    $language = $this->grav['language'];
+    $basePath = rtrim((string)parse_url((string)$this->grav['uri']->rootUrl(true), PHP_URL_PATH), '/');
+
+    if ($basePath !== '' && Utils::startsWith($route . '/', $basePath . '/')) {
+      $route = $this->normalizeCommentRoute(substr($route, strlen($basePath)));
+    }
+
+    foreach ((array)$language->getLanguages() as $supportedLanguage) {
+      $prefix = '/' . $supportedLanguage;
+
+      if (Utils::startsWith($route . '/', $prefix . '/')) {
+        return [$this->normalizeCommentRoute(substr($route, strlen($prefix))), (string)$supportedLanguage];
+      }
+    }
+
+    return [$route, $language->enabled() ? (string)$language->getDefault() : ''];
+  }
+
+  private function handleEmailModerationRoute($action)
+  {
+    [$route, $lang] = $this->resolveEmailModerationTarget(
+      $this->getStringQueryParam('url'),
+      $this->getStringQueryParam('lang')
+    );
+    $token = $this->getStringQueryParam('token');
+
+    $this->applyCommentAction(
+      $action,
+      $this->getStringQueryParam('id'),
+      $route,
+      $lang,
+      trim(strip_tags($this->getStringQueryParam('quickreply'))),
+      function (array $comment) use ($token) {
+        return $this->isEmailModerationAllowed($comment, $token);
+      }
+    );
+
+    // Only ever redirect to a route of this site.
+    $target = '/';
+    if ($this->isValidCommentRoute($route) && $this->isValidCommentLanguage($lang)) {
+      $target = ($lang !== '' ? $this->grav['language']->getLanguageURLPrefix($lang) : '') . $route;
+    }
+
+    $this->grav->redirect($target, 303);
+  }
+
+  /**
+   * Remove the moderation token before comments leave the plugin (theme, cache, admin API).
+   */
+  private function withoutModerationToken(array $comment)
+  {
+    unset($comment['moderation_token']);
+
+    return $comment;
   }
 
   /**
@@ -629,7 +761,7 @@ class ZscommentsPlugin extends Plugin
 
         /** @var Language $language */
         $language = $this->grav['language'];
-          $lang = $language->getLanguage();
+        $lang = $language->getLanguage();
         $title = (string)$this->grav['page']->title();
 
         $filename = $this->getZscommentsFilename($path, $lang);
@@ -646,6 +778,8 @@ class ZscommentsPlugin extends Plugin
           $parent_id,
           $require_approval ? 1 : 0
         );
+        // Secret sent in the moderation email only, unlike the id which is public once approved.
+        $comment['moderation_token'] = Utils::uniqueId(32);
 
         $this->updateYamlFileWithLock($filename, function ($data) use ($title, $lang, $comment) {
           if (!is_array($data)) {
@@ -682,6 +816,8 @@ class ZscommentsPlugin extends Plugin
           'base_uri' => $uri->rootUrl(true),
           'page' => $this->grav['page'],
           'comment' => $comment,
+          'comment_route' => $path,
+          'comment_lang' => (string)$lang,
           'moderation_url' => $this->getModerationUrl()
         ];
 
@@ -1006,7 +1142,7 @@ class ZscommentsPlugin extends Plugin
       }
 
       for ($i = 0; $i < count($data['comments']); $i++) {
-        $comment = $data['comments'][$i];
+        $comment = $this->withoutModerationToken((array)$data['comments'][$i]);
         $dateTime = \DateTime::createFromFormat('Y-m-d H:i', (string)($comment['date'] ?? ''), $this->getCommentTimezone());
 
         $comment['pageTitle'] = $data['title'] ?? $file->route;
@@ -1061,7 +1197,11 @@ class ZscommentsPlugin extends Plugin
     }
 
     $data = $this->readYamlFileWithLock($filename);
-    $zscomments = isset($data['comments']) ? $data['comments'] : null;
+    $zscomments = isset($data['comments']) && is_array($data['comments'])
+      ? array_map(function ($comment) {
+        return $this->withoutModerationToken((array)$comment);
+      }, $data['comments'])
+      : null;
     //save to cache if enabled
     $cache->save($this->zscomments_cache_id, $zscomments);
     return $zscomments;

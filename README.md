@@ -15,7 +15,7 @@ It started as a fork of the original Grav Comments plugin, but has been adapted 
 - optional moderation / approval workflow
 - admin2 moderation UI
 - quick reply while approving a comment
-- moderation email notifications with a link to the admin2 moderation page
+- moderation email notifications with approve/delete actions
 - configurable frontend comment order (`asc` / `desc`)
 - route-based enable / disable rules
 - Gravatar support
@@ -152,8 +152,10 @@ Important:
 
 - the **Email plugin** provides the actual mail transport
 - ZSComments provides the moderation-specific recipient, sender, and subject
-- moderation mails link to the admin2 moderation page (`<admin route>/plugin/zscomments`); they contain no approve/delete action
-- approving (with an optional quick reply) and deleting require an authenticated admin2 user with the `api.super` permission
+- moderation mails contain approve/delete actions that work without logging in, and a link to the admin2 moderation page when admin2 is enabled
+- an optional quick reply can be added while approving
+- the actions of an email are **single-use**: once a comment is approved (from the email or in admin2), its email can no longer approve or delete it; use admin2 to delete it afterwards
+- if your theme overrides `partials/zscomments_email.html.twig`, both forms must send the hidden fields `id`, `token` (`comment.moderation_token`), `url` (`comment_route`) and `lang` (`comment_lang`)
 
 Relevant ZSComments settings:
 
@@ -255,7 +257,8 @@ The `<form>` element rendered by the frontend partial carries an `id` attribute 
 - `disable_on_routes` is matched as an exact route list, while `enable_on_routes` works by prefix.
 - Public frontend output only shows approved comments.
 - There is no database backend; comments are stored in YAML files per route.
-- Moderation requires **admin2**: without it, the moderation email only tells you to moderate in the admin, and comments stay pending.
+- Moderation by email is intended for trusted recipients: anyone who receives or is forwarded the email can use its actions, once.
+- Without admin2, a comment approved from its email can only be deleted by editing its YAML file.
 - Comments are always stored for the route and the language of the current request. The hidden `path`, `lang` and `title` form fields are ignored, so a custom `form.action` pointing to another route is not supported.
 - Comments are only accepted and read for existing, routable pages whose route segments are made of letters, digits, `_`, `-`, `~` and inner dots.
 
@@ -263,7 +266,9 @@ The `<form>` element rendered by the frontend partial carries an `id` attribute 
 
 - The comment file is derived on the server from the current page route and language (only languages from `system.languages.supported`); client-supplied hidden fields cannot change where a comment is written.
 - Reading comments never creates files or folders, and nothing is read or written on a 404.
-- There is no public moderation endpoint: `/zscomments-approve` and `/zscomments-delete` were removed in favour of the authenticated admin2 API.
+- `/zscomments-approve` and `/zscomments-delete` require the random `moderation_token` of the comment. It is only sent in the moderation email, never exposed to themes or to the admin API, and removed once the comment is approved. The comment id is not enough, since it is part of the page HTML once the comment is published.
+- Comments stored before v1.4.0 have no token: the links of their emails work as long as they are pending.
+- After a moderation action, the visitor is only redirected to a route of the site itself.
 
 ## Migration from the original `comments` plugin
 
