@@ -1,5 +1,5 @@
 # v1.4.0
-## Unreleased
+## 12/24/2026
 1. [](#improved)
     * **Moderation emails also link to the admin2 moderation page** when admin2 is enabled (new translation key `EMAIL_MODERATE`).
 2. [](#bugfix)
