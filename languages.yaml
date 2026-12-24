@@ -13,6 +13,7 @@ en:
       EMAIL_NEW_COMMENT_SUBJECT: '[New Comment] from {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Thank you for writing your comment!'
       QUICK_REPLY_LABEL: 'Quick reply'
+      EMAIL_MODERATE: 'Moderate in the admin'
       REPLY: Reply
       CONFIG:
         REQUIRE_APPROVAL: 'Require approval'
@@ -91,6 +92,7 @@ de:
       EMAIL_NEW_COMMENT_SUBJECT: '[Neuer Kommentar] von {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Vielen Dank, der Kommentar wartet auf Freigabe'
       QUICK_REPLY_LABEL: Schnell-Antwort
+      EMAIL_MODERATE: 'Im Admin moderieren'
       REPLY: Antworten
       CONFIG:
         REQUIRE_APPROVAL: 'Freigabe erforderlich'
@@ -169,6 +171,7 @@ es:
       EMAIL_NEW_COMMENT_SUBJECT: '[Nuevo comentario] de {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Gracias por escribir su comentario!'
       QUICK_REPLY_LABEL: 'Respuesta rápida'
+      EMAIL_MODERATE: 'Moderar en el panel'
       REPLY: Responder
       ADMIN:
         REFRESH: Actualizar
@@ -247,6 +250,7 @@ fr:
       EMAIL_NEW_COMMENT_SUBJECT: '[Nouveau commentaire] de {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: "Merci d'avoir rédigé votre commentaire !"
       QUICK_REPLY_LABEL: 'Réponse rapide'
+      EMAIL_MODERATE: 'Modérer dans l''admin'
       REPLY: Répondre
       ADMIN:
         REFRESH: Actualiser
@@ -325,6 +329,7 @@ hr:
       EMAIL_NEW_COMMENT_SUBJECT: '[Novi komentar] od {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Hvala Vam što ste napisali svoj komentar!'
       QUICK_REPLY_LABEL: 'Brzi odgovor'
+      EMAIL_MODERATE: 'Moderiraj u administraciji'
       REPLY: Odgovori
       ADMIN:
         REFRESH: Osvježi
@@ -403,6 +408,7 @@ it:
       EMAIL_NEW_COMMENT_SUBJECT: '[Nuovo commento] da {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Grazie per il tuo commento!'
       QUICK_REPLY_LABEL: 'Risposta rapida'
+      EMAIL_MODERATE: 'Modera nell''amministrazione'
       REPLY: Rispondi
       ADMIN:
         REFRESH: Aggiorna
@@ -482,6 +488,7 @@ ja:
       EMAIL_NEW_COMMENT_SUBJECT: '[新しいコメント] {{ form.value.name|e }}から'
       THANK_YOU_MESSAGE: コメントありがとうございます！
       QUICK_REPLY_LABEL: クイック返信
+      EMAIL_MODERATE: '管理画面でモデレートする'
       REPLY: 返信
       ADMIN:
         REFRESH: 更新
@@ -561,6 +568,7 @@ nl:
       EMAIL_NEW_COMMENT_SUBJECT: '[Nieuwe reactie] van {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Bedankt voor je reactie!'
       QUICK_REPLY_LABEL: 'Snel antwoord'
+      EMAIL_MODERATE: 'Modereren in de beheeromgeving'
       REPLY: Antwoorden
       ADMIN:
         REFRESH: Verversen
@@ -640,6 +648,7 @@ pl:
       EMAIL_NEW_COMMENT_SUBJECT: '[Nowy komentarz] od {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Dziękujemy za komentarz!'
       QUICK_REPLY_LABEL: 'Szybka odpowiedź'
+      EMAIL_MODERATE: 'Moderuj w panelu administracyjnym'
       REPLY: Odpowiedz
       ADMIN:
         REFRESH: Odśwież
@@ -719,6 +728,7 @@ ru:
       EMAIL_NEW_COMMENT_SUBJECT: '[Новый комментарий] от {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Благодарим за ваш комментарий!'
       QUICK_REPLY_LABEL: 'Быстрый ответ'
+      EMAIL_MODERATE: 'Модерировать в админке'
       REPLY: Ответить
       ADMIN:
         REFRESH: Обновить
@@ -798,6 +808,7 @@ pt-br:
       EMAIL_NEW_COMMENT_SUBJECT: '[Novo comentário] de {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Obrigada por enviar seu comentário!'
       QUICK_REPLY_LABEL: 'Resposta rápida'
+      EMAIL_MODERATE: 'Moderar no painel'
       REPLY: Responder
       ADMIN:
         REFRESH: Atualizar
@@ -877,6 +888,7 @@ ro:
       EMAIL_NEW_COMMENT_SUBJECT: '[Comentariu nou] from {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Vă mulțumim pentru comentariu!'
       QUICK_REPLY_LABEL: 'Răspuns rapid'
+      EMAIL_MODERATE: 'Moderează în administrare'
       REPLY: Răspunde
       ADMIN:
         REFRESH: Actualizați
@@ -956,6 +968,7 @@ ro:
       EMAIL_NEW_COMMENT_SUBJECT: '[Ny kommentar] fra {{ form.value.name|e }}'
       THANK_YOU_MESSAGE: 'Takk for din kommentar!'
       QUICK_REPLY_LABEL: Hurtigsvar
+      EMAIL_MODERATE: 'Moderer i administrasjonen'
       REPLY: Svar
       ADMIN:
         REFRESH: Oppdater

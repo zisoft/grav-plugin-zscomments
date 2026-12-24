@@ -152,8 +152,10 @@ Important:
 
 - the **Email plugin** provides the actual mail transport
 - ZSComments provides the moderation-specific recipient, sender, and subject
-- moderation mails contain approve/delete actions
+- moderation mails contain approve/delete actions that work without logging in, and a link to the admin2 moderation page when admin2 is enabled
 - an optional quick reply can be added while approving
+- the actions of an email are **single-use**: once a comment is approved (from the email or in admin2), its email can no longer approve or delete it; use admin2 to delete it afterwards
+- if your theme overrides `partials/zscomments_email.html.twig`, both forms must send the hidden fields `id`, `token` (`comment.moderation_token`), `url` (`comment_route`) and `lang` (`comment_lang`)
 
 Relevant ZSComments settings:
 
@@ -255,7 +257,18 @@ The `<form>` element rendered by the frontend partial carries an `id` attribute 
 - `disable_on_routes` is matched as an exact route list, while `enable_on_routes` works by prefix.
 - Public frontend output only shows approved comments.
 - There is no database backend; comments are stored in YAML files per route.
-- Moderation by email is intended for trusted recipients because approval and delete actions are triggered from moderation links/forms.
+- Moderation by email is intended for trusted recipients: anyone who receives or is forwarded the email can use its actions, once.
+- Without admin2, a comment approved from its email can only be deleted by editing its YAML file.
+- Comments are always stored for the route and the language of the current request. The hidden `path`, `lang` and `title` form fields are ignored, so a custom `form.action` pointing to another route is not supported.
+- Comments are only accepted and read for existing, routable pages whose route segments are made of letters, digits, `_`, `-`, `~` and inner dots.
+
+## Security
+
+- The comment file is derived on the server from the current page route and language (only languages from `system.languages.supported`); client-supplied hidden fields cannot change where a comment is written.
+- Reading comments never creates files or folders, and nothing is read or written on a 404.
+- `/zscomments-approve` and `/zscomments-delete` require the random `moderation_token` of the comment. It is only sent in the moderation email, never exposed to themes or to the admin API, and removed once the comment is approved. The comment id is not enough, since it is part of the page HTML once the comment is published.
+- Comments stored before v1.4.0 have no token: the links of their emails work as long as they are pending.
+- After a moderation action, the visitor is only redirected to a route of the site itself.
 
 ## Migration from the original `comments` plugin
 
